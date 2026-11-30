@@ -1,0 +1,35 @@
+name: Fetch JPX open interest
+
+on:
+  schedule:
+    - cron: "0,30 8-14 * * 1-5"  # 平日 JST 17:00-23:30 に30分おき
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fetch-oi
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch
+        run: python scripts/fetch_oi.py
+      - name: Commit and push if new
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No new files."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "OI $(cat data/latest.txt)"
+          git push
