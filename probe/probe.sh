@@ -11,18 +11,14 @@ import re,sys,html
 t=open(sys.argv[1],encoding='utf-8',errors='replace').read()
 t2=re.sub(r'<script.*?</script>|<style.*?</style>','',t,flags=re.S)
 txt=html.unescape(re.sub(r'\s+',' ',re.sub(r'<[^>]+>',' ',t2)))
-for kw in ['始値','Open','日中','ナイト','夜間','ディレイ','遅延','終値','清算']:
-    for m in list(re.finditer(kw,txt))[:2]:
-        print(f'  [{kw}] ...{txt[max(0,m.start()-150):m.start()+250]}...')
-print('  json/xhr hints:', sorted(set(re.findall(r'["\'](/[^"\']*(?:json|api|ajax|Ajax|\.aspx\?[^"\']*)[^"\']*)["\']',t)))[:20])
+print('  TEXT:', txt[:3000])
+for m in list(re.finditer('日経225',t2))[:3]:
+    print('  RAW:', re.sub(r'\s+',' ',t2[max(0,m.start()-300):m.start()+1500]))
+print('  links:', sorted(set(re.findall(r'href="([^"]*(?:F=|disptype|future)[^"]*)"',t)))[:40])
+print('  scripts:', sorted(set(re.findall(r'src="([^"]+\.js[^"]*)"',t)))[:20])
 PY
 done <<'URLS'
-https://quote.jpx.co.jp/jpxhp/main/index.aspx?f=futures_price
-https://quote.jpx.co.jp/jpxhp/main/index.aspx?F=futures_price
-https://kabutan.jp/stock/kabuka?code=0950
-https://kabutan.jp/stock/?code=0950
-https://finance.yahoo.co.jp/quote/O225.OS
-https://www.nikkei.com/markets/worldidx/chart/nk225f/
-https://nikkei225jp.com/chart/
-https://query1.finance.yahoo.com/v8/finance/chart/NIY=F?interval=1d&range=5d
+https://port.jpx.co.jp/jpxhp/main/index.aspx?F=future&disptype=day_through
+https://port.jpx.co.jp/jpxhp/main/index.aspx?F=future&disptype=day
+https://port.jpx.co.jp/jpxhp/main/index.aspx?F=future&disptype=night
 URLS
