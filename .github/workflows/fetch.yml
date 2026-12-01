@@ -2,7 +2,9 @@ name: Fetch JPX open interest
 
 on:
   schedule:
-    # 概算ファイルは 19:21 JST ごろに出るので、19:22〜19:57 は5分おき
+    # 19:07 JST に1回起動し、出るまで45秒おきにJPXを見張る（watch ジョブ）
+    - cron: "7 10 * * 1-5"
+    # 概算ファイルは 19:21 JST ごろに出るので、19:22〜19:57 は5分おき（予備）
     # （GitHub は毎時 0分・30分が混んで遅れやすいため、半端な分にずらす）
     - cron: "22,27,32,37,42,47,52,57 10 * * 1-5"
     # 保険：平日 JST 17:00〜23:30 に30分おき
@@ -12,13 +14,50 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: fetch-oi
-  cancel-in-progress: false
-
 jobs:
-  fetch:
+  # 19:07 JST に1回起動し、今日のファイルが出るまで45秒おきにJPXを確認（最長およそ50分）
+  watch:
+    if: github.event.schedule == '7 10 * * 1-5'
     runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Poll until today's file appears
+        run: |
+          today=$(TZ=Asia/Tokyo date +%Y%m%d)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in $(seq 1 66); do
+            python scripts/fetch_oi.py || true
+            if [ -f "data/${today}_open_interest.xlsx" ]; then
+              git add data/
+              if git diff --cached --quiet; then
+                echo "Already committed."
+                exit 0
+              fi
+              git commit -m "OI $(cat data/latest.txt)"
+              # 予備の5分おき実行が先に push していた場合に備えて取り込んでから push
+              if ! git pull --rebase; then
+                git rebase --abort || true
+                echo "Another run already pushed today's file."
+                exit 0
+              fi
+              git push
+              exit 0
+            fi
+            sleep 45
+          done
+          echo "Today's file did not appear (holiday?)."
+
+  fetch:
+    if: github.event.schedule != '7 10 * * 1-5'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: fetch-oi
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,4 +75,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "OI $(cat data/latest.txt)"
+          # 見張りジョブが先に push していた場合に備えて取り込んでから push
+          if ! git pull --rebase; then
+            git rebase --abort || true
+            echo "Another run already pushed this file."
+            exit 0
+          fi
           git push
