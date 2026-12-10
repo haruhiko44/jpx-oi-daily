@@ -9,15 +9,23 @@ on:
     - cron: "22,27,32,37,42,47,52,57 10 * * 1-5"
     # 保険：平日 JST 17:00〜23:30 に30分おき
     - cron: "0,30 8-14 * * 1-5"
+  # 外部の定時サービス（cron-job.org）から 19:15 JST に mode=watch で呼ぶ。
+  # GitHub の定時実行は遅れ・間引きが多いため、こちらを主にしている。
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "fetch=1回だけ取得 / watch=今日のファイルが出るまで45秒おきに見張る"
+        type: choice
+        options: [fetch, watch]
+        default: fetch
 
 permissions:
   contents: write
 
 jobs:
-  # 19:07 JST に1回起動し、今日のファイルが出るまで45秒おきにJPXを確認（最長およそ50分）
+  # 今日のファイルが出るまで45秒おきにJPXを確認（最長およそ50分）
   watch:
-    if: github.event.schedule == '7 10 * * 1-5'
+    if: github.event.schedule == '7 10 * * 1-5' || inputs.mode == 'watch'
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -53,7 +61,7 @@ jobs:
           echo "Today's file did not appear (holiday?)."
 
   fetch:
-    if: github.event.schedule != '7 10 * * 1-5'
+    if: github.event.schedule != '7 10 * * 1-5' && inputs.mode != 'watch'
     runs-on: ubuntu-latest
     concurrency:
       group: fetch-oi
