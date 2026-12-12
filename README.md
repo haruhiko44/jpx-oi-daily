@@ -18,3 +18,6 @@ https://www.jpx.co.jp/markets/derivatives/trading-volume/
 ## 権利行使価格別 CSV（data/oi_history/）
 取得した Excel を `scripts/make_history.py`（openpyxl 使用）で `data/oi_history/YYYY-MM-DD.csv` に変換して保存します。
 列は `report_date,product,put_call,contract,strike,volume,oi,oi_change,oi_prev` で、日経225オプション（standard）とミニ（mini）の別紙1・別紙2を対象にしています。
+
+## IV（data/iv_history/）
+`scripts/fetch_iv.py`（標準ライブラリのみ）が、JPX「オプション理論価格等情報」（`ose{yyyymmdd}tp.csv`、16:45ごろ公表）から、日経225オプション（ラージ）の権利行使価格別IV・理論価格・原資産終値を `data/iv_history/YYYY-MM-DD.csv` に保存します。`data/oi_history/` にある日付のうち、まだ無い日だけ取得します。
