@@ -42,7 +42,6 @@ jobs:
           for i in $(seq 1 66); do
             python scripts/fetch_oi.py || true
             python scripts/make_history.py || true
-          python scripts/fetch_iv.py || true
             python scripts/fetch_iv.py || true
             if [ -f "data/${today}_open_interest.xlsx" ]; then
               git add data/
