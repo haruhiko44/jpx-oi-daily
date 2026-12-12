@@ -33,6 +33,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install openpyxl
       - name: Poll until today's file appears
         run: |
           today=$(TZ=Asia/Tokyo date +%Y%m%d)
@@ -40,6 +41,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for i in $(seq 1 66); do
             python scripts/fetch_oi.py || true
+            python scripts/make_history.py || true
             if [ -f "data/${today}_open_interest.xlsx" ]; then
               git add data/
               if git diff --cached --quiet; then
@@ -71,8 +73,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install openpyxl
       - name: Fetch
-        run: python scripts/fetch_oi.py
+        run: |
+          python scripts/fetch_oi.py
+          python scripts/make_history.py || true
       - name: Commit and push if new
         run: |
           git add data/

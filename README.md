@@ -14,3 +14,7 @@ JPX「デリバティブ 建玉残高状況」
 https://www.jpx.co.jp/markets/derivatives/trading-volume/
 
 データの権利は株式会社日本取引所グループ／大阪取引所に帰属します。
+
+## 権利行使価格別 CSV（data/oi_history/）
+取得した Excel を `scripts/make_history.py`（openpyxl 使用）で `data/oi_history/YYYY-MM-DD.csv` に変換して保存します。
+列は `report_date,product,put_call,contract,strike,volume,oi,oi_change,oi_prev` で、日経225オプション（standard）とミニ（mini）の別紙1・別紙2を対象にしています。
